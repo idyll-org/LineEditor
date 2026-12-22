@@ -48,8 +48,7 @@ withOutput body = collected body ""
 collected
    : {a : Type}
   -> (body : (u : ()) -> a ! {Console | e})
-  -> ((written : [1] String)
-  -> (a, String) ! e) ! e
+  -> ((written : [1] String) -> (a, String) ! e) ! e
 collected body =
   handle body () with
     return x -> \(written : String) -> (x, written)

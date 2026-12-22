@@ -82,7 +82,7 @@ record Editor (e : Effect) = {
   finished : String -> Bool ! e,
   indent : String -> String ! e,
   bindings : Vector (Key, String -> Int -> Bound ! e)
-  }
+}
 
 -- An editor that asks nothing of the text: every Enter enters it.
 @pub
@@ -96,7 +96,7 @@ editor =
     finished = \t -> True,
     indent = \t -> "",
     bindings = V.empty
-    }
+  }
 
 -- --- an editor's parts, read and set -------------------------------------------
 
