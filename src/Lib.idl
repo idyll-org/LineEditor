@@ -220,17 +220,17 @@ isNewline c = C.code c == 10
 -- Where the line the cursor is on starts, and ends.
 @terminating
 lineStart : Vector Char -> Int -> Int
-lineStart cs at =
-  if at <= 0
-    then 0
-    else if isNewline (V.getOr newline cs (at - 1)) then at else lineStart cs (at - 1)
+lineStart cs at
+  | at <= 0 = 0
+  | isNewline (V.getOr newline cs (at - 1)) = at
+  | otherwise = lineStart cs (at - 1)
 
 @terminating
 lineEnd : Vector Char -> Int -> Int
-lineEnd cs at =
-  if at >= V.len cs
-    then V.len cs
-    else if isNewline (V.getOr newline cs at) then at else lineEnd cs (at + 1)
+lineEnd cs at
+  | at >= V.len cs = V.len cs
+  | isNewline (V.getOr newline cs at) = at
+  | otherwise = lineEnd cs (at + 1)
 
 isWordChar : Char -> Bool
 isWordChar c = C.isAlphaNum c or C.code c == 95 or C.code c >= 128
@@ -238,23 +238,27 @@ isWordChar c = C.isAlphaNum c or C.code c == 95 or C.code c >= 128
 -- Back over what is not a word, then over the word.
 @terminating
 skipLeft : Vector Char -> Int -> Int
-skipLeft cs i =
-  if i > 0 and not (isWordChar (V.getOr newline cs (i - 1))) then skipLeft cs (i - 1) else i
+skipLeft cs i
+  | i > 0 and not (isWordChar (V.getOr newline cs (i - 1))) = skipLeft cs (i - 1)
+  | otherwise = i
 
 @terminating
 wordBackFrom : Vector Char -> Int -> Int
-wordBackFrom cs i =
-  if i > 0 and isWordChar (V.getOr newline cs (i - 1)) then wordBackFrom cs (i - 1) else i
+wordBackFrom cs i
+  | i > 0 and isWordChar (V.getOr newline cs (i - 1)) = wordBackFrom cs (i - 1)
+  | otherwise = i
 
 @terminating
 skipRight : Vector Char -> Int -> Int
-skipRight cs i =
-  if i < V.len cs and not (isWordChar (V.getOr newline cs i)) then skipRight cs (i + 1) else i
+skipRight cs i
+  | i < V.len cs and not (isWordChar (V.getOr newline cs i)) = skipRight cs (i + 1)
+  | otherwise = i
 
 @terminating
 wordOnFrom : Vector Char -> Int -> Int
-wordOnFrom cs i =
-  if i < V.len cs and isWordChar (V.getOr newline cs i) then wordOnFrom cs (i + 1) else i
+wordOnFrom cs i
+  | i < V.len cs and isWordChar (V.getOr newline cs i) = wordOnFrom cs (i + 1)
+  | otherwise = i
 
 -- Where the word before the cursor starts.
 wordLeft : Vector Char -> Int -> Int
@@ -332,7 +336,9 @@ agrees cs xs n = V.all (\x -> V.take (charsIn x) n == V.take cs n) xs
 
 @terminating
 longest : Vector Char -> Vector String -> Int -> Int
-longest cs xs n = if n < V.len cs and agrees cs xs (n + 1) then longest cs xs (n + 1) else n
+longest cs xs n
+  | n < V.len cs and agrees cs xs (n + 1) = longest cs xs (n + 1)
+  | otherwise = n
 
 -- What the candidates all start with.
 commonPrefix : Vector String -> String
@@ -434,7 +440,9 @@ escape = C.toString (C.fromCode 27)
 
 -- What line `i` starts with.
 lead : {r : Effect} -> Editor r -> Int -> String
-lead ed i = if i == 0 then ed.prompt else ed.continued
+lead ed i
+  | i == 0 = ed.prompt
+  | otherwise = ed.continued
 
 -- How many rows of the terminal line `i` takes, `wide` columns wide: one
 -- more for each time it runs past the edge.
@@ -447,7 +455,9 @@ rowsBetween ed plain wide hi = V.foldl (\acc i -> acc + rowsOf ed plain wide i) 
 
 -- The cursor `n` rows up, or nothing for none.
 upBy : Int -> String
-upBy n = if n > 0 then escape ++ "[" ++ S.fromInt n ++ "A" else ""
+upBy n
+  | n > 0 = escape ++ "[" ++ S.fromInt n ++ "A"
+  | otherwise = ""
 
 -- The entry as the terminal is to show it, `cols` wide, when the cursor was
 -- `above` rows below the entry's first: what to write, and how many rows
@@ -495,10 +505,9 @@ drawn ed st cols above =
 -- line at a time where there is none.
 @pub
 readEntry : {r : Effect} -> Editor r -> Vector String -> Outcome ! {Terminal, Console | r}
-readEntry ed history =
-  if T.enterRaw ()
-    then let out = editing ed (start history) 0 in let u = T.leaveRaw () in out
-    else plainly ed ""
+readEntry ed history
+  | T.enterRaw () = let out = editing ed (start history) 0 in let u = T.leaveRaw () in out
+  | otherwise = plainly ed ""
 
 -- An entry read as `readEntry` reads one, begun with `text` already typed
 -- and the cursor after it: what a program puts on the line for its user to
@@ -511,12 +520,13 @@ readEntryFrom
   -> Vector String
   -> String
   -> Outcome ! {Terminal, Console | r}
-readEntryFrom ed history text =
-  if T.enterRaw ()
-    then let
+readEntryFrom ed history text
+  | T.enterRaw () =
+    let
       out = editing ed (State.State (charsIn text) (S.charLength text) history (V.len history) "") 0
     in let u = T.leaveRaw () in out
-    else if not (S.isEmpty text) and ed.finished text then Outcome.Entered text else plainly ed text
+  | not (S.isEmpty text) and ed.finished text = Outcome.Entered text
+  | otherwise = plainly ed text
 
 -- The terminal's width, or 80 where it says none.
 columns : () -> Int ! {Terminal | r}
@@ -584,10 +594,10 @@ plainly ed so =
 -- an entry written `\n` and a backslash `\\`. None, if there is no such file.
 @pub
 loadHistory : String -> Vector String ! {Fs | r}
-loadHistory path =
-  if not (exists path)
-    then V.empty
-    else case readToString path of
+loadHistory path
+  | not (exists path) = V.empty
+  | otherwise =
+    case readToString path of
       Ok text ->
         V.map unescaped (V.filter (\l -> not (S.isEmpty l)) (V.fromList (S.split "\n" text)))
       Err why -> V.empty
@@ -595,11 +605,15 @@ loadHistory path =
 -- `entry` added to the file's end.
 @pub
 saveEntry : String -> String -> () ! {Fs | r}
-saveEntry path entry =
-  if S.isEmpty (S.trim entry) then () else let u = appendString path (escaped entry ++ "\n") in ()
+saveEntry path entry
+  | S.isEmpty (S.trim entry) = ()
+  | otherwise = let u = appendString path (escaped entry ++ "\n") in ()
 
 escapedChar : Char -> String
-escapedChar c = if C.code c == 10 then "\\n" else if C.code c == 92 then "\\\\" else C.toString c
+escapedChar c
+  | C.code c == 10 = "\\n"
+  | C.code c == 92 = "\\\\"
+  | otherwise = C.toString c
 
 @pub(pkg)
 escaped : String -> String
@@ -608,10 +622,10 @@ escaped s = S.join "" (V.toList (V.map escapedChar (charsIn s)))
 -- One character more of an escaped line: what is out so far, and whether a
 -- backslash waits for what it escapes.
 unescapeStep : (Vector Char, Bool) -> Char -> (Vector Char, Bool)
-unescapeStep (out, pending) c =
-  if pending
-    then (V.pushBack out (if C.code c == 110 then newline else c), False)
-    else if C.code c == 92 then (out, True) else (V.pushBack out c, False)
+unescapeStep (out, pending) c
+  | pending = (V.pushBack out (if C.code c == 110 then newline else c), False)
+  | C.code c == 92 = (out, True)
+  | otherwise = (V.pushBack out c, False)
 
 @pub(pkg)
 unescaped : String -> String
