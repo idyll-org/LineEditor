@@ -360,37 +360,23 @@ goOn s = (s, Signal.GoOn)
 
 -- What Ctrl with the letter `c` makes of the entry.
 withCtrl : {r : Effect} -> Editor r -> State -> String -> (State, Signal) ! r
-withCtrl ed st c =
-  let
+withCtrl ed st c
+  | c == "a" = goOn (moved st (lineStart cs at))
+  | c == "e" = goOn (moved st (lineEnd cs at))
+  | c == "b" = goOn (moved st (at - 1))
+  | c == "k" = goOn (removed st at (lineEnd cs at))
+  | c == "u" = goOn (removed st (lineStart cs at) at)
+  | c == "w" = goOn (removed st (wordLeft cs at) at)
+  | c == "p" = goOn (recalled st (0 - 1))
+  | c == "n" = goOn (recalled st 1)
+  | c == "j" = goOn (broken ed st)
+  | c == "l" = (st, Signal.Clear)
+  | c == "c" = (st, Signal.GiveUp)
+  | c == "d" = if V.isEmpty cs then (st, Signal.NoMore) else goOn (removed st at (at + 1))
+  | otherwise = goOn st
+  where
     cs = charsOf st
     at = cursorOf st
-  in if c == "a"
-    then goOn (moved st (lineStart cs at))
-    else if c == "e"
-      then goOn (moved st (lineEnd cs at))
-      else if c == "b"
-        then goOn (moved st (at - 1))
-        else if c == "k"
-          then goOn (removed st at (lineEnd cs at))
-          else if c == "u"
-            then goOn (removed st (lineStart cs at) at)
-            else if c == "w"
-              then goOn (removed st (wordLeft cs at) at)
-              else if c == "p"
-                then goOn (recalled st (0 - 1))
-                else if c == "n"
-                  then goOn (recalled st 1)
-                  else if c == "j"
-                    then goOn (broken ed st)
-                    else if c == "l"
-                      then (st, Signal.Clear)
-                      else if c == "c"
-                        then (st, Signal.GiveUp)
-                        else if c == "d"
-                          then (if V.isEmpty cs
-                            then (st, Signal.NoMore)
-                            else goOn (removed st at (at + 1)))
-                          else goOn st
 
 -- What `key` makes of the entry.
 @pub
