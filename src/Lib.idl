@@ -270,16 +270,14 @@ wordRight cs at = wordOnFrom cs (skipRight cs at)
 
 inserted : State -> String -> State
 inserted st text =
-  let
-    cs = charsOf st
-    at = cursorOf st
-    new = charsIn text
+  let cs = charsOf st
+      at = cursorOf st
+      new = charsIn text
   in edited st (V.append (V.append (V.take cs at) new) (V.drop cs at)) (at + V.len new)
 
 removed : State -> Int -> Int -> State
 removed st from to =
-  let
-    cs = charsOf st
+  let cs = charsOf st
   in if from >= to then st else edited st (V.append (V.take cs from) (V.drop cs to)) from
 
 moved : State -> Int -> State
@@ -289,40 +287,35 @@ moved st at = edited st (charsOf st) at
 -- the text before it.
 broken : {r : Effect} -> Editor r -> State -> State ! r
 broken ed st =
-  let
-    before = stringOf (V.take (charsOf st) (cursorOf st))
+  let before = stringOf (V.take (charsOf st) (cursorOf st))
   in inserted st ("\n" ++ ed.indent before)
 
 -- The entry `by` before or after the one shown, if there is one: what was
 -- being typed is kept for coming back to.
 recalled : State -> Int -> State
 recalled (State.State cs at h i stash) by =
-  let
-    j = i + by
+  let j = i + by
   in if j < 0 or j > V.len h
     then State.State cs at h i stash
-    else let
-      kept = if i == V.len h then stringOf cs else stash
-      shown = charsIn (if j == V.len h then kept else V.getOr "" h j)
-    in State.State shown (V.len shown) h j kept
+    else let kept = if i == V.len h then stringOf cs else stash
+             shown = charsIn (if j == V.len h then kept else V.getOr "" h j)
+         in State.State shown (V.len shown) h j kept
 
 -- The cursor a line up or down, in the column it is in or the line's end.
 vertical : State -> Int -> Maybe State
 vertical st by =
-  let
-    cs = charsOf st
-    at = cursorOf st
-    from = lineStart cs at
-    col = at - from
+  let cs = charsOf st
+      at = cursorOf st
+      from = lineStart cs at
+      col = at - from
   in if by < 0
     then (if from == 0
       then Nothing
       else let prev = lineStart cs (from - 1) in Just (moved st (min (prev + col) (from - 1))))
-    else let
-      stop = lineEnd cs at
-    in if stop >= V.len cs
-      then Nothing
-      else let next = stop + 1 in Just (moved st (min (next + col) (lineEnd cs next)))
+    else let stop = lineEnd cs at
+         in if stop >= V.len cs
+           then Nothing
+           else let next = stop + 1 in Just (moved st (min (next + col) (lineEnd cs next)))
 
 -- Whether every candidate starts with the first `n` of `cs`.
 agrees : Vector Char -> Vector String -> Int -> Bool
@@ -343,12 +336,10 @@ commonPrefix xs =
 
 completed : {r : Effect} -> Editor r -> State -> State ! r
 completed ed st =
-  let
-    at = cursorOf st
+  let at = cursorOf st
   in case ed.complete (textOf st) at of
     (from, ways) ->
-      let
-        filled = commonPrefix ways
+      let filled = commonPrefix ways
       in if V.isEmpty ways or from > at or S.charLength filled <= at - from
         then st
         else inserted (removed st from at) filled
@@ -382,9 +373,8 @@ withCtrl ed st c
 @pub
 press : {r : Effect} -> Editor r -> State -> Key -> (State, Signal) ! r
 press ed st key =
-  let
-    cs = charsOf st
-    at = cursorOf st
+  let cs = charsOf st
+      at = cursorOf st
   in case keyCode key of
     Code.Character c
       | keyCtrl key -> withCtrl ed st c
@@ -441,24 +431,25 @@ upBy n
 @pub
 drawn : {r : Effect} -> Editor r -> State -> Int -> Int -> (String, Int) ! r
 drawn ed st cols above =
-  let
-    cs = charsOf st
-    at = cursorOf st
-    wide = max 1 cols
-    shown = V.fromList (S.split "\n" (ed.highlight (textOf st)))
-    plain = V.fromList (S.split "\n" (textOf st))
-    body =
-      S.join "\n\r" (V.toList (V.map (\i ->
-        lead ed i ++ V.getOr "" shown i) (V.range 0 (V.len shown))))
-    line = V.len (V.filter isNewline (V.take cs at))
-    before = stringOf (V.drop (V.take cs at) (lineStart cs at))
-    col = W.width (lead ed line) + W.width before
-    row = rowsBetween ed plain wide line + col / wide
-    total = rowsBetween ed plain wide (V.len plain)
-    back = upBy above ++ "\r" ++ escape ++ "[J"
-    c = col - (col / wide) * wide
-    place =
-      upBy (total - 1 - row) ++ "\r" ++ (if c > 0 then escape ++ "[" ++ S.fromInt c ++ "C" else "")
+  let cs = charsOf st
+      at = cursorOf st
+      wide = max 1 cols
+      shown = V.fromList (S.split "\n" (ed.highlight (textOf st)))
+      plain = V.fromList (S.split "\n" (textOf st))
+      body =
+        S.join "\n\r" (V.toList (V.map (\i ->
+          lead ed i ++ V.getOr "" shown i) (V.range 0 (V.len shown))))
+      line = V.len (V.filter isNewline (V.take cs at))
+      before = stringOf (V.drop (V.take cs at) (lineStart cs at))
+      col = W.width (lead ed line) + W.width before
+      row = rowsBetween ed plain wide line + col / wide
+      total = rowsBetween ed plain wide (V.len plain)
+      back = upBy above ++ "\r" ++ escape ++ "[J"
+      c = col - (col / wide) * wide
+      place =
+        upBy (total - 1 - row) ++ "\r" ++ (if c > 0
+          then escape ++ "[" ++ S.fromInt c ++ "C"
+          else "")
   in (back ++ body ++ place, row)
 
 -- --- reading -----------------------------------------------------------------
@@ -469,9 +460,8 @@ drawn ed st cols above =
 readEntry : {r : Effect} -> Editor r -> Vector String -> Outcome ! {Terminal, Console | r}
 readEntry ed history
   | T.enterRaw () =
-    let
-      out = editing ed (start history) 0
-      u = T.leaveRaw ()
+    let out = editing ed (start history) 0
+        u = T.leaveRaw ()
     in out
   | otherwise = plainly ed ""
 
@@ -488,9 +478,9 @@ readEntryFrom
   -> Outcome ! {Terminal, Console | r}
 readEntryFrom ed history text
   | T.enterRaw () =
-    let
-      out = editing ed (State.State (charsIn text) (S.charLength text) history (V.len history) "") 0
-      u = T.leaveRaw ()
+    let out =
+          editing ed (State.State (charsIn text) (S.charLength text) history (V.len history) "") 0
+        u = T.leaveRaw ()
     in out
   | not (S.isEmpty text) and ed.finished text = Outcome.Entered text
   | otherwise = plainly ed text
@@ -511,8 +501,7 @@ editing : {r : Effect} -> Editor r -> State -> Int -> Outcome ! {Terminal, Conso
 editing ed st above =
   case drawn ed st (columns ()) above of
     (text, row) ->
-      let
-        u = putStr text
+      let u = putStr text
       in case T.nextEvent () of
         Event.Closed -> let w = finish ed st row in Outcome.Ended
         Event.Resized -> editing ed st row
@@ -540,8 +529,7 @@ pressed ed st2 sig row =
 -- The entry left as it stands, the cursor on a new line under it.
 finish : {r : Effect} -> Editor r -> State -> Int -> () ! {Terminal, Console | r}
 finish ed st above =
-  let
-    done = moved st (V.len (charsOf st))
+  let done = moved st (V.len (charsOf st))
   in putStr (fst (drawn ed done (columns ()) above) ++ "\n\r")
 
 -- With no terminal: lines as they come, until the text is finished.
@@ -551,8 +539,7 @@ plainly ed so =
   case readLine () of
     Nothing -> if S.isEmpty so then Outcome.Ended else Outcome.Entered so
     Just line ->
-      let
-        text = if S.isEmpty so then line else so ++ "\n" ++ line
+      let text = if S.isEmpty so then line else so ++ "\n" ++ line
       in if ed.finished text then Outcome.Entered text else plainly ed text
 
 -- --- history, kept in a file ---------------------------------------------------
