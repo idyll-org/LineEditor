@@ -446,7 +446,7 @@ drawn ed st cols above =
     at = cursorOf st
     wide = max 1 cols
     shown = V.fromList (S.split "\n" (ed.highlight (textOf st)))
-    plain = V.fromList (S.split "\n" (textOf st))
+    plain = st |> textOf |> S.split "\n" |> V.fromList
     body =
       S.join "\n\r" (V.toList (V.map (\i ->
         lead ed i ++ V.getOr "" shown i) (V.range 0 (V.len shown))))
@@ -566,7 +566,7 @@ loadHistory path
   | otherwise =
     case readToString path of
       Ok text ->
-        V.map unescaped (V.filter (\l -> not (S.isEmpty l)) (V.fromList (S.split "\n" text)))
+        text |> S.split "\n" |> V.fromList |> V.filter (\l -> not (S.isEmpty l)) |> V.map unescaped
       Err why -> V.empty
 
 -- `entry` added to the file's end.
@@ -584,7 +584,7 @@ escapedChar c
 
 @pub(pkg)
 escaped : String -> String
-escaped s = S.join "" (V.toList (V.map escapedChar (charsIn s)))
+escaped s = s |> charsIn |> V.map escapedChar |> V.toList |> S.join ""
 
 -- One character more of an escaped line: what is out so far, and whether a
 -- backslash waits for what it escapes.
