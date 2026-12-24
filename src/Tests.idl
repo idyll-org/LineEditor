@@ -68,7 +68,6 @@ whatIsTypedGoesWhereTheCursorIs : () -> () ! Test
 whatIsTypedGoesWhereTheCursorIs u =
   let
     a = assertEq (plainKeys (typed "abc")) ("abc", (3, Signal.GoOn)) "at the end"
-  in let
     b =
       assertEq
         (plainKeys (keysOf #[typed "ac", V.fromList #[T.key Code.Left], typed "b"]))
@@ -90,7 +89,6 @@ theCursorMovesByCharactersWordsAndLines u =
       assertEq (plainKeys (typedFoo (V.fromList #[
         T.key Code.Home
       ]))) ("foo bar_baz qux", (0, Signal.GoOn)) "to the start"
-  in let
     b =
       assertEq
         (plainKeys (typedFoo (V.fromList #[
@@ -99,7 +97,6 @@ theCursorMovesByCharactersWordsAndLines u =
         ])))
         ("foo bar_baz qux", (4, Signal.GoOn))
         "back two words: an underscore is in one"
-  in let
     c =
       assertEq
         (plainKeys (typedFoo (V.fromList #[T.ctrl "a", T.alt (Code.Character "f")])))
@@ -118,13 +115,11 @@ wordsAndLinesAreCutAway u =
       assertEq (plainKeys (V.append (typed "foo bar") (V.fromList #[
         T.ctrl "w"
       ]))) ("foo ", (4, Signal.GoOn)) "the word before"
-  in let
     b =
       assertEq
         (plainKeys (V.append (typed "foo bar") (V.fromList #[T.ctrl "a", T.ctrl "k"])))
         ("", (0, Signal.GoOn))
         "the rest of the line"
-  in let
     c =
       assertEq
         (plainKeys (V.append (typed "foo bar") (V.fromList #[T.key Code.Left, T.ctrl "u"])))
@@ -145,13 +140,11 @@ enterEntersWhatIsFinishedAndGoesOnWithWhatIsNot : () -> () ! Test
 enterEntersWhatIsFinishedAndGoesOnWithWhatIsNot u =
   let
     e = withIndent (\t -> "  ") (withFinished closedParens editor)
-  in let
     a =
       assertEq
         (after e V.empty (V.append (typed "(a") (V.fromList #[T.key Code.Enter])))
         ("(a\n  ", (5, Signal.GoOn))
         "a new line, indented"
-  in let
     b =
       assertEq
         (after e V.empty (keysOf #[
@@ -162,7 +155,6 @@ enterEntersWhatIsFinishedAndGoesOnWithWhatIsNot u =
         ]))
         ("(a\n  b)", (7, Signal.Submit))
         "and entered when closed"
-  in let
     c =
       assertEq
         (after e V.empty (V.append (typed "x") (V.fromList #[T.alt Code.Enter])))
@@ -178,23 +170,18 @@ upAndDownMoveInAnEntryAndThenThroughTheHistory : () -> () ! Test
 upAndDownMoveInAnEntryAndThenThroughTheHistory u =
   let
     e = withFinished (\t -> False) editor
-  in let
     two = keysOf #[typed "abcd", V.fromList #[T.key Code.Enter], typed "ef"]
-  in let
     old = V.fromList #["old"]
-  in let
     a =
       assertEq
         (after e old (V.append two (V.fromList #[T.key Code.Up])))
         ("abcd\nef", (2, Signal.GoOn))
         "up a line, in the same column"
-  in let
     b =
       assertEq
         (after e old (V.append two (V.fromList #[T.key Code.Up, T.key Code.Up])))
         ("old", (3, Signal.GoOn))
         "and past the first, the entry before"
-  in let
     c =
       assertEq
         (after e old (V.append two (V.fromList #[T.key Code.Up, T.key Code.Up, T.key Code.Down])))
@@ -220,13 +207,11 @@ tabCompletesAsFarAsEveryWayAgrees : () -> () ! Test
 tabCompletesAsFarAsEveryWayAgrees u =
   let
     e = withComplete completeName editor
-  in let
     a =
       assertEq
         (after e V.empty (V.append (typed "le") (V.fromList #[T.key Code.Tab])))
         ("length", (6, Signal.GoOn))
         "one way: all of it"
-  in let
     b =
       assertEq
         (after e V.empty (V.append (typed "l") (V.fromList #[T.key Code.Tab])))
@@ -244,7 +229,6 @@ anEntryIsGivenUpOrEnded u =
       assertEq (plainKeys (V.append (typed "ab") (V.fromList #[
         T.ctrl "c"
       ]))) ("ab", (2, Signal.GiveUp)) "Ctrl-C gives it up"
-  in let
     b =
       assertEq (plainKeys (V.fromList #[
         T.ctrl "d"
@@ -268,22 +252,18 @@ theEntryIsDrawnFromItsFirstRowAndTheCursorPutBack u =
         typed "cd",
         V.fromList #[T.key Code.Left]
       ])
-  in let
     x = escapeChar
-  in let
     a =
       assertEq
         (drawn editor st 80 0)
         ("\r" ++ x ++ "[J> ab\n\r  cd\r" ++ x ++ "[3C", 1)
         "both lines, the cursor a row down and three across"
-  in let
     b =
       assertEq
         (fst (drawn editor st 80 1))
         (x ++ "[1A\r" ++ x ++ "[J> ab\n\r  cd\r" ++ x ++ "[3C")
         "from a row below the first, up to it first"
-  in -- Six columns: `> abcdefgh` is two rows and a cell, and the cursor is on the second.
-  let
+    -- Six columns: `> abcdefgh` is two rows and a cell, and the cursor is on the second.
     long = pressedAll editor (typed "abcdefgh")
   in assertEq (snd (drawn editor long 6 0)) 1 "a line past the edge is more rows"
 
@@ -298,9 +278,7 @@ anEntryIsReadFromKeys u =
         typed "* 2",
         V.fromList #[T.key Code.Enter]
       ])
-  in let
     a = assertEq (readFrom keys) (Outcome.Entered "1 * 2") "what was typed, as edited"
-  in let
     b = assertEq (readFrom V.empty) Outcome.Ended "and no more keys is the end"
   in assertEq (readFrom (V.fromList #[
     Event.Pressed (T.ctrl "c")
@@ -316,7 +294,6 @@ anEntryMayBeginWithTextAlreadyTyped u =
         typed "3",
         V.fromList #[T.key Code.Enter]
       ])
-  in let
     a =
       assertEq
         (fst (withOutput (\v -> T.withEvents keys (\w -> readEntryFrom editor V.empty "1 + 2"))))
@@ -344,7 +321,6 @@ aKeyOfTheProgramsOwnIsRunWithTheText : () -> () ! Test
 aKeyOfTheProgramsOwnIsRunWithTheText u =
   let
     e = withBindings ctrlF editor
-  in let
     keys = V.map pressedEvent (V.append (typed "hi") (V.fromList #[T.ctrl "f", T.key Code.Enter]))
   in assertEq
     (fst (withOutput (\v -> T.withEvents keys (\w -> readEntry e V.empty))))
