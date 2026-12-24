@@ -42,12 +42,12 @@ pressedAll ed keys =
 -- `body` with what it writes kept, and no lines for it to read: what it
 -- gives, and the text it wrote (to standard error too, which the editor
 -- never writes to).
-withOutput : {a : Type} -> (body : (u : ()) -> a ! {Console | e}) -> (a, String) ! e
+withOutput : {a : Type} -> (() -> a ! {Console | e}) -> (a, String) ! e
 withOutput body = collected body ""
 
 collected
    : {a : Type}
-  -> (body : (u : ()) -> a ! {Console | e})
+  -> (() -> a ! {Console | e})
   -> ((written : [1] String) -> (a, String) ! e) ! e
 collected body =
   handle body () with
