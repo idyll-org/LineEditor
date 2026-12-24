@@ -408,20 +408,17 @@ press ed st key =
   in let
     at = cursorOf st
   in case keyCode key of
-    Code.Character c ->
-      if keyCtrl key
-        then withCtrl ed st c
-        else if keyAlt key
-          then (if c == "b"
-            then goOn (moved st (wordLeft cs at))
-            else if c == "f" then goOn (moved st (wordRight cs at)) else goOn st)
-          else goOn (inserted st c)
-    Code.Enter ->
-      if keyAlt key
-        then goOn (broken ed st)
-        else if not (ed.finished (textOf st))
-          then goOn (broken ed st)
-          else (moved st (V.len cs), Signal.Submit)
+    Code.Character c
+      | keyCtrl key -> withCtrl ed st c
+      | keyAlt key ->
+        if c == "b"
+          then goOn (moved st (wordLeft cs at))
+          else if c == "f" then goOn (moved st (wordRight cs at)) else goOn st
+      | otherwise -> goOn (inserted st c)
+    Code.Enter
+      | keyAlt key -> goOn (broken ed st)
+      | not (ed.finished (textOf st)) -> goOn (broken ed st)
+      | otherwise -> (moved st (V.len cs), Signal.Submit)
     Code.Tab -> goOn (completed ed st)
     Code.Backspace -> goOn (removed st (at - 1) at)
     Code.Delete -> goOn (removed st at (at + 1))
