@@ -16,7 +16,7 @@ typedChar : Char -> Key
 typedChar c = T.key (Code.Character (C.toString c))
 
 typed : String -> Vector Key
-typed text = V.map typedChar (V.fromList (S.chars text))
+typed text = text |> S.chars |> V.fromList |> V.map typedChar
 
 keysOf : List (Vector Key) -> Vector Key
 keysOf parts = V.concat (V.fromList parts)
