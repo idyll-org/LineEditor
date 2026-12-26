@@ -437,8 +437,10 @@ drawn ed st cols above =
       shown = V.fromList (S.split "\n" (ed.highlight (textOf st)))
       plain = st |> textOf |> S.split "\n" |> V.fromList
       body =
-        S.join "\n\r" (V.toList (V.map (\i ->
-          lead ed i ++ V.getOr "" shown i) (V.range 0 (V.len shown))))
+        V.range 0 (V.len shown)
+          |> V.map (\i -> lead ed i ++ V.getOr "" shown i)
+          |> V.toList
+          |> S.join "\n\r"
       line = V.len (V.filter isNewline (V.take cs at))
       before = stringOf (V.drop (V.take cs at) (lineStart cs at))
       col = W.width (lead ed line) + W.width before
