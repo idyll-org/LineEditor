@@ -14,18 +14,25 @@ use LineEditor (editor, withPrompt, withContinued, withFinished, withIndent, rea
 
 repl : Vector String -> () ! Eff
 repl history =
-  let e = withIndent indentAfter (withFinished balanced (withContinued "  " (withPrompt "> " editor))) in
-  case readEntry e history of
+  let e =
+        editor
+          |> withPrompt "> "
+          |> withContinued "  "
+          |> withFinished balanced
+          |> withIndent indentAfter
+  in case readEntry e history of
     Outcome.Entered text ->
-      let s = saveEntry "/home/me/.history" text in
-      let p = putStrLn (eval text) in
-      repl (V.pushBack history text)
+      let _ = saveEntry "/home/me/.history" text
+          _ = putStrLn (eval text)
+      in repl (V.pushBack history text)
     Outcome.Interrupted -> repl history
     Outcome.Ended -> ()
 
 main : () -> () ! Eff
 main u = repl (loadHistory "/home/me/.history")
 ```
+
+Here `balanced`, `indentAfter` and `eval` are the program's own.
 
 An `Editor` is a record of what the program has to say about the text,
 each part set with its `with` function and read with its `Of` one:
@@ -52,21 +59,17 @@ between the lines of an entry, and past its first or last through the
 history, as do Ctrl-P and Ctrl-N. Tab completes as far as every candidate
 agrees. Enter enters a finished text and otherwise starts a new line,
 indented; Alt-Enter and Ctrl-J start one whatever the text. Ctrl-C gives the
-entry up; Ctrl-D on an empty one ends. Pasted text goes in as it is.
+entry up; Ctrl-D on an empty one ends, and in another deletes the character
+after the cursor. Ctrl-L clears the screen. Pasted text goes in as it is.
 
 Without a terminal -- input from a file or a pipe -- lines are read as they
 come, as many as `finished` asks for, and nothing is drawn.
 
+`readEntryFrom e history text` reads an entry with `text` already typed.
+
 The editor is a state and a function of a key, `press`, so it is tested by
 giving it keys; `readEntry` is the loop that gives it a terminal
 (`Std.Terminal`). `drawn` is what it writes for a state.
-
-## Requirements
-
-LineEditor reads keys with `Std.Terminal`, which the released `idyll` does
-not have yet: it comes with
-[idyll-org/Idyll#87](https://github.com/idyll-org/Idyll/pull/87). Until that
-is merged and released, build with an `idyll` from that branch.
 
 ## AI disclosure
 
